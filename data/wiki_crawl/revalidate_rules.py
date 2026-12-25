@@ -22,6 +22,9 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from common.states import USPS_TO_NAME, state_in_text  # noqa: E402
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from crawl_k12_schools import classify_validation  # noqa: E402
+
 
 def state_of(text):
     """Full state name mentioned in `text` (longest match wins), or ''."""
@@ -82,7 +85,10 @@ _LEAD_SUBJECT = re.compile(r"\b(?:is|are)\s+(?:an?|the)\s+([^.]{0,200})", re.I)
 _NP_END = re.compile(
     r"\s(?:in|of|on|at|for|from|to|by|with|within|under|near|located|based|"
     r"headquartered|serving|that|which|who|where|founded|established|operated|"
-    r"run|owned|and\s+(?:is|was))\b", re.I)
+    r"run|owned|offering|and\s+(?:is|was)|"
+    # "a day school operating a network of campuses" (a verb with an object),
+    # not "the oldest operating high school" (an adjective)
+    r"operating\s+(?:an?|the|two|three|four|five|several|multiple|\d+))\b", re.I)
 _HEAD_NOUN = re.compile(
     r"\b(schools?\s+(?:network|district|system|corporation)|charter\s+(?:network|management)|"
     r"network|system|district|organization|organisation|group|"
@@ -208,6 +214,16 @@ def revalidate(records, locator=None):
             rec["validation"] = rec["crawl_validation"]      # idempotent re-runs
         tense = lead_tense(rec.get("lead"))
         k12 = bool(K12_TYPE.search(inst))
+
+        # 0. A crawl-time Wikidata lookup that failed (server lag) leaves a page
+        #    `unverified`. Enrich fetches the claims again, so apply the crawl's
+        #    own P31 rule to them: the tag a successful crawl would have given.
+        if rec["validation"] == "unverified" and rec.get("wikidata_qid") and inst:
+            tag = classify_validation(rec["wikidata_qid"], inst.split("|"),
+                                      rec.get("dissolved"))
+            if tag != "unverified":
+                rec["validation"] = tag
+                notes.append(f"tagged from Wikidata types fetched at enrich ({tag})")
 
         # 1. state: Wikidata description ("school in Talladega, Alabama"), then coords
         if not rec["state"]:

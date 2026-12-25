@@ -4,6 +4,103 @@ All notable changes to the `us-k12-schools` dataset. Versions correspond to git 
 the [SchoolData](https://github.com/bxshan/SchoolData) source repository; each entry
 records the exact inputs the release was built from so any version can be rebuilt.
 
+## [v0.4] — 2026-11-26
+
+Adds a structured `schools` config next to the text, records how each Wikipedia
+article was matched, and measures where Wikipedia coverage falls. Wikipedia was
+re-crawled and article text re-fetched on 2026-11-26.
+
+### Contents
+- **`articles` config** (default): **122,476 rows**, one per NCES school ID (100,237
+  public / 22,239 private, 56 states and territories), the same schools as v0.3.
+  - **15,172 rows (12.4%)** have `from_wikipedia = 1`: full English Wikipedia articles
+    (median 1,982 characters).
+  - **107,304 rows (87.6%)** have `from_wikipedia = 0`: text rendered from NCES data
+    (median 452 characters).
+  - About 94.9M characters of text in total.
+- **`schools` config** (new): the same 122,476 schools in the same order, as 30 typed
+  columns with no text. Contents:
+  - NCES fields: grades, an NCES CCD instructional level, school type, charter,
+    religious affiliation, address, county FIPS, coordinates, locale, district,
+    enrollment, teachers, free/reduced-price lunch.
+  - The Wikipedia link.
+  - Two Wikidata facts, taken only from the three trusted match tiers:
+    `year_founded` (8,836 schools) and `official_website` (10,757).
+  - Coordinates for every school.
+  - Level known for all but 884 schools.
+
+### Changes from v0.3
+- **New `schools` config**, in `data/schools/`. It holds only NCES and Wikidata data,
+  so it carries no Wikipedia text license.
+- **New `match_method` column in `articles`**, appended as the last column. Values:
+  `nces_id`, `nces_id_stale`, `name_state`, `fuzzy`, `geo`; empty on NCES rows. The
+  first 11 columns are unchanged, so code that selects columns by name keeps working.
+- **`articles.jsonl` removed.** It duplicated the Parquet shards.
+- **`build_manifest.json` now ships with the release.** It lists every released file.
+- **No phone numbers in the generated text.** The NCES paragraph for public schools no
+  longer ends with the school's phone number: it is contact data, not a description.
+  The street address stays.
+- **New "Wikipedia Coverage" section in the card:** tables by level and sector, by
+  locale within level, by free/reduced-price-lunch quartile within level, and by state.
+  Coverage of high schools:
+  - by locale: 64.4% in suburbs, 52.0% in cities, 49.8% in towns, 42.5% in rural areas.
+  - by poverty: 66.0% in the lowest-poverty quartile, 46.7% in the highest.
+- **Which schools carry Wikipedia text.** All 122,476 school IDs are unchanged.
+  - 15,151 schools have an article in both versions. 4 now use a different article
+    and 23 use a renamed title.
+  - 21 schools gain an article: 4 by NCES id, 6 by name + state, 4 fuzzy, 7 geo.
+  - 12 lose theirs:
+    - 7 articles were deleted or turned into redirects on Wikipedia.
+    - 2 articles now say the school closed.
+    - 3 are now classed as networks or groups of schools.
+- **Matching rules.**
+  - The `geo` tier no longer counts a shared street word ("street", "avenue",
+    "road", …) as a shared name. This dropped one wrong match: Simpson Street
+    School, a listed building, had been matched to Broad Street Elementary nearby.
+  - A first sentence like "a day school operating a network of campuses" no longer
+    reads as a network. This keeps Hawken School.
+- **Crawl robustness.** When Wikidata's servers lag behind (`maxlag`), the crawl now
+  waits up to 15 minutes instead of giving up after about 2. Pages whose crawl-time
+  Wikidata lookup failed are tagged again from the Wikidata types fetched during
+  enrichment, using the crawl's own rule. In this build, 76 such pages came back as schools.
+
+### Inputs
+| Input | Provenance |
+|---|---|
+| Source repository | the commit tagged `v0.4` (exact hash and a clean-tree flag in `build_manifest.json`) |
+| NCES master | `data/nces_crawl/output_all_schools/all_schools_master.csv`, sha256 `1bd68f4f…`, unchanged from v0.2 |
+| NCES coordinates | `data/nces_crawl/output_all_schools/school_coordinates.csv`, sha256 `216384da…` |
+| Wikipedia crawl | category tree crawled 2026-11-26 with `--include-defunct`: 24,063 candidates, Wikidata-tagged |
+| Wikidata facts | `wiki_crawl/output/schools_enriched.csv`, sha256 `23fff970…` |
+| Matches | `data_publish/output/wiki_nces_matches.csv`, sha256 `1c8b6b60…`: 15,173 matches |
+| Wikipedia text | `wiki_crawl/output/wiki_articles.jsonl`, sha256 `86aeeb27…`: 15,177 articles (1 empty), retrieved 2026-11-26 |
+
+Full sha256 values and counts are in `build_manifest.json`, which now ships with the release.
+
+### Match quality decisions
+Same tiers as v0.3:
+
+| Tier | Matches |
+|---|---|
+| Wikidata NCES id | 11,237 (4 ids rejected on grade level) |
+| Re-issued NCES id | 69 |
+| Exact name + state | 2,587 |
+| Fuzzy name | 697 |
+| Nearest NCES school within 1 km sharing a distinctive name word | 583 |
+
+Unmatched verified schools are listed in `wiki_unmatched.csv`:
+- 1,656 open schools with no NCES record or a very different name
+- 1,374 closed or historic
+- 58 lost to a stronger match
+- 10 with no location
+
+Use `match_method` to drop the `fuzzy` and `geo` tiers when precision matters.
+
+### Known limitations
+As for v0.2, plus:
+- The free/reduced-price lunch share is missing for about a quarter of public schools,
+  mostly in a few states. The poverty table under-represents those states.
+
 ## [v0.3] — 2026-10-11
 
 A fresh rebuild of v0.2 from scratch: same pipeline and NCES data, with Wikipedia

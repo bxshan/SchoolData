@@ -223,6 +223,17 @@ def test_geo_ignores_county_borough_and_generic_words(nces):
     assert m.match_one(w2, by_id, by_state, idx, 88.0, defaultdict(int), geo) is None
 
 
+def test_geo_does_not_match_on_a_shared_street_word(nces):
+    # a listed building a block from a different school; only "street" is shared
+    by_id, by_state, idx = nces(pub("1", "Broad Street El Sch", "mechanicsburg", "KG", "05", state="PA"),
+                                pub("2", "Simpson Elementary", "mechanicsburg", "KG", "05", state="PA"))
+    by_id["1"].update(lat=40.2120, lon=-77.0060)
+    by_id["2"].update(lat=40.3000, lon=-77.0060)       # ~10 km away: outside the tier
+    geo = m.GeoIndex(by_id.values())
+    w = {**wiki("Simpson Street School", state="Pennsylvania"), "lat": "40.2125", "lon": "-77.0060"}
+    assert m.match_one(w, by_id, by_state, idx, 88.0, defaultdict(int), geo) is None
+
+
 def test_type_words_must_overlap_in_fuzzy_tier(nces):
     db = nces(pub("1", "Blue Valley Virtual Program", "overland park", "09", "12", state="KS"))
     assert match(wiki("Blue Valley Academy", state="Kansas"), db) is None

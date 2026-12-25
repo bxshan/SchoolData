@@ -551,6 +551,11 @@ class GeoIndex:
 GEO_MAX_KM = 1.0
 _NYC_BOROUGH_WORDS = {"manhattan", "brooklyn", "queens", "bronx", "staten", "harlem"}
 GEO_MIN_SIMILARITY = 60
+# Street words name an address, not a school: "Simpson Street School" (a listed
+# building) and "Broad Street Elementary" stand a block apart and share only
+# "street". The street's own name ("Simpson", "Broad") still counts.
+_STREET_WORDS = {"street", "avenue", "road", "boulevard", "lane", "drive", "place",
+                 "court", "terrace", "highway", "pike"}
 
 
 def _geo(w, wnorm, wcore, wexplicit, geo):
@@ -570,7 +575,8 @@ def _geo(w, wnorm, wcore, wexplicit, geo):
         # vs "Premier HS - Wichita Falls"), so the shared word must not be part
         # of the school's city, and the name cores must be broadly similar.
         place = (set(_city_norm(r["city"]).split()) | set(_city_norm(r["county"]).split())
-                 | _NYC_BOROUGH_WORDS | set(_city_norm(title_explicit_city(w["title"])).split()))
+                 | _NYC_BOROUGH_WORDS | _STREET_WORDS
+                 | set(_city_norm(title_explicit_city(w["title"])).split()))
         if not ((wtoks & r["tokens"]) - place):
             continue
         if fuzz.token_set_ratio(wcore, r["core"]) < GEO_MIN_SIMILARITY:

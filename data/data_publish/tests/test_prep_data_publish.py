@@ -17,11 +17,14 @@ def gen(**kw):
 def test_wikipedia_row_gets_full_text_and_attribution():
     rows, _ = p.build_rows(
         {"1": gen()},
-        {"1": {"pageid": "7", "title": "Lincoln High School", "qid": "Q1", "url": "u"}},
+        {"1": {"pageid": "7", "title": "Lincoln High School", "qid": "Q1", "url": "u",
+               "method": "name_state"}},
         {"7": {"title": "Lincoln High School (Talladega)", "revid": 123, "text": LONG}},
         min_chars=200, state=None)
     r = rows[0]
     assert r["from_wikipedia"] == 1 and r["text"] == LONG
+    assert r["match_method"] == "name_state"
+    assert list(r) == p.FIELDS
     assert r["wikipedia_revid"] == "123" and r["license"] == "CC-BY-SA-4.0"
     # the current (post-rename) title is the attribution target
     assert r["source"] == "https://en.wikipedia.org/wiki/Lincoln_High_School_(Talladega)"
@@ -35,7 +38,8 @@ def test_missing_or_short_wikipedia_text_falls_back_to_nces():
         {"8": {"title": "B", "revid": 1, "text": "Too short."}},
         min_chars=200, state=None)
     assert [r["from_wikipedia"] for r in rows] == [0, 0]
-    assert all(r["license"] == "CC0-1.0" and not r["wikipedia_title"] for r in rows)
+    assert all(r["license"] == "CC0-1.0" and not r["wikipedia_title"]
+               and r["match_method"] == "" for r in rows)
     assert stats == {"no_text": 1, "short_text": 1, "closed_school": 0}
 
 

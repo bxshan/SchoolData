@@ -105,8 +105,32 @@ def test_revalidate_foreign_only_without_a_us_state():
 
 
 def test_revalidate_rescues_unverified_described_as_school():
-    r = _reval(validation="unverified", description="Private school in Queens, New York")
+    r = _reval(validation="unverified", instance_of="",
+               description="Private school in Queens, New York")
     assert r["validation"] == "school" and "rescued" in r["validation_note"]
+
+
+def test_a_school_operating_a_network_of_campuses_is_a_school():
+    lead = ("Hawken School is an independent, coeducational, college preparatory day "
+            "school operating a network of campuses across Greater Cleveland, Ohio.")
+    assert rv.lead_head_noun(lead) == "school"
+    assert _reval(lead=lead)["validation"] == "school"
+    # "operating" as an adjective does not end the noun phrase
+    assert rv.lead_head_noun("Saint Paul Central High School is the oldest continuously "
+                             "operating high school in the state of Minnesota.") == "school"
+
+
+def test_revalidate_tags_unverified_from_enrich_wikidata_types():
+    # the crawl's claims lookup failed; enrich has the P31 labels
+    r = _reval(validation="unverified", crawl_validation="unverified",
+               instance_of="high school|school building",
+               description="United States historic place")
+    assert r["validation"] == "school" and "enrich" in r["validation_note"]
+    assert _reval(validation="unverified", instance_of="school district")["validation"] \
+        == "out_of_scope"
+    assert _reval(validation="unverified", instance_of="school",
+                  dissolved="1")["validation"] == "defunct"
+    assert _reval(validation="unverified", instance_of="")["validation"] == "unverified"
 
 
 def test_revalidate_operating_flag():

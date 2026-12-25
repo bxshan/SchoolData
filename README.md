@@ -22,8 +22,13 @@ Wikipedia and Wikidata:
 
 So a large high school may have a detailed, cited article, while the middle school
 down the road has little beyond a directory listing — and the directory itself can
-be out of date. Whether this gap also follows locale or school poverty is something
-we are measuring, not assuming.
+be out of date. The gap also follows place and poverty. Comparing high schools only:
+- About **64%** of suburban high schools have an article, against **43%** of rural ones.
+- About **66%** of the lowest-poverty public high schools have one, against **47%** of
+  the highest-poverty ones (measured by the free/reduced-price lunch share).
+
+The [dataset card](https://huggingface.co/datasets/SchoolData/us-k12-schools) has the
+full tables. They show where articles exist, not why.
 
 ### What SchoolData adds beyond NCES
 

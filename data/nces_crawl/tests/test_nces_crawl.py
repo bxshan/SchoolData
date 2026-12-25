@@ -49,7 +49,12 @@ def test_article_year_follows_sector():
 def test_article_does_not_repeat_located_phrasing():
     text = ga.render_article(_public())
     assert text.count("located") == 1
-    assert "Its street address is 501 Beck Street, Atmore, AL 36502" in text
+    assert "Its street address is 501 Beck Street, Atmore, AL 36502." in text
+
+
+def test_article_leaves_out_the_phone_number():
+    text = ga.render_article(_public())
+    assert "368-4245" not in text and "phone" not in text
 
 
 def test_article_never_invents_missing_fields():

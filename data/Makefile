@@ -79,7 +79,8 @@ $(WIKITEXT): $(MATCHES) wiki_crawl/fetch_article_text.py
 	touch $@
 
 # --- Release ----------------------------------------------------------------
-$(DIST): $(MASTER) $(MATCHES) $(WIKITEXT) data_publish/prep_data_publish.py \
+$(DIST): $(MASTER) $(COORDS) $(MATCHES) $(WIKITEXT) $(REVALID) \
+         data_publish/prep_data_publish.py data_publish/schools_table.py \
          data_publish/README.md data_publish/CHANGELOG.md data_publish/LICENSE \
          nces_crawl/generate_article.py common/states.py
 	$(PY) data_publish/prep_data_publish.py

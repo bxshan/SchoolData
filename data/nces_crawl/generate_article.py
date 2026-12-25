@@ -26,7 +26,8 @@ Public (CCD) article, in order — each [..] only when its data exists:
   [As of the {Year} school year, it enrolled {N} students
     [and employed about {T} teachers, a student–teacher ratio of roughly {R}:1].]
   [About {P}% of students were eligible for free or reduced-price lunch.]
-  [Its street address is {Address}, {City}, {ST} {ZIP}[, and its phone number is {Phone}].]
+  [Its street address is {Address}, {City}, {ST} {ZIP}.]   (no phone number: it is
+                                              contact data, not a description)
 
 Private (PSS) article:
   {Name} is a [coeducational|all-boys|all-girls ][Catholic|religiously affiliated|
@@ -258,8 +259,7 @@ def _render_public(r, year):
         loc_line = f"Its street address is {addr}, {city}, {r.get('state','')}"
         if zc:
             loc_line += f" {zc}"
-        ph = (r.get("phone") or "").strip()
-        sentences.append(loc_line + (f", and its phone number is {ph}." if ph else "."))
+        sentences.append(loc_line + ".")
     return sentences
 
 
